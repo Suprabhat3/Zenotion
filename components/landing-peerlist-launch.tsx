@@ -75,7 +75,9 @@ export function LandingPeerlistLaunch({ className }: LandingPeerlistLaunchProps)
             </div>
 
             <div className="flex shrink-0 flex-col items-center gap-1.5 sm:items-end sm:pt-1">
-              <PeerlistLaunchEmbed height={44} />
+              <div className="flex min-h-[44px] min-w-[200px] items-center justify-center sm:justify-end">
+                <PeerlistLaunchEmbed height={44} />
+              </div>
               <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">
                 Live rank &amp; upvotes
               </span>
