@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Client-side crypto for the zero-knowledge "secret note" feature.
  *
@@ -5,7 +7,7 @@
  * The server only ever receives:
  *   - ciphertext (base64 AES-GCM of JSON { title, content })
  *   - salt (base64, fixed per passphrase)
- *   - iv (base64, fresh per encryption)
+ *   - iv (base64, fresh 12-byte random per encryption)
  *   - verifier (base64 SHA-256 of a *separately* derived key — proves the
  *     passphrase is known without granting any ability to decrypt)
  *
@@ -37,13 +39,23 @@ export class SecretDecryptError extends Error {
   }
 }
 
+function assertBrowserCrypto(): SubtleCrypto {
+  if (typeof window === "undefined" || !window.crypto?.subtle) {
+    throw new Error(
+      "Zero-knowledge encryption can only run in a secure browser context (HTTPS).",
+    );
+  }
+  return window.crypto.subtle;
+}
+
 function toBase64(bytes: ArrayBuffer | Uint8Array): string {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  let binary = "";
-  for (const byte of view) {
-    binary += String.fromCharCode(byte);
+  const chunkSize = 0x8000;
+  const chunks: string[] = [];
+  for (let i = 0; i < view.length; i += chunkSize) {
+    chunks.push(String.fromCharCode(...view.subarray(i, i + chunkSize)));
   }
-  return btoa(binary);
+  return btoa(chunks.join(""));
 }
 
 function fromBase64(value: string): Uint8Array<ArrayBuffer> {
@@ -56,6 +68,7 @@ function fromBase64(value: string): Uint8Array<ArrayBuffer> {
 }
 
 export function generateSalt(): string {
+  assertBrowserCrypto();
   const salt = new Uint8Array(SALT_BYTES);
   crypto.getRandomValues(salt);
   return toBase64(salt);
@@ -70,8 +83,9 @@ async function deriveBits(
   saltB64: string,
   domain: "enc" | "verify",
 ): Promise<ArrayBuffer> {
+  const subtle = assertBrowserCrypto();
   const encoder = new TextEncoder();
-  const baseKey = await crypto.subtle.importKey(
+  const baseKey = await subtle.importKey(
     "raw",
     encoder.encode(passphrase),
     "PBKDF2",
@@ -79,12 +93,16 @@ async function deriveBits(
     ["deriveBits"],
   );
   const salt = fromBase64(saltB64);
+  if (salt.byteLength < SALT_BYTES) {
+    throw new Error("Invalid cryptographic salt.");
+  }
+
   const domainBytes = encoder.encode(domain);
   const domainSalt = new Uint8Array(salt.length + domainBytes.length);
   domainSalt.set(salt);
   domainSalt.set(domainBytes, salt.length);
 
-  return crypto.subtle.deriveBits(
+  return subtle.deriveBits(
     {
       name: "PBKDF2",
       hash: "SHA-256",
@@ -107,19 +125,20 @@ export async function deriveKeys(
   passphrase: string,
   saltB64: string,
 ): Promise<DerivedSecretKeys> {
+  const subtle = assertBrowserCrypto();
   const [encBits, verifyBits] = await Promise.all([
     deriveBits(passphrase, saltB64, "enc"),
     deriveBits(passphrase, saltB64, "verify"),
   ]);
 
-  const encKey = await crypto.subtle.importKey(
+  const encKey = await subtle.importKey(
     "raw",
     encBits,
-    { name: "AES-GCM" },
+    { name: "AES-GCM", length: 256 },
     false,
     ["encrypt", "decrypt"],
   );
-  const verifierHash = await crypto.subtle.digest("SHA-256", verifyBits);
+  const verifierHash = await subtle.digest("SHA-256", verifyBits);
 
   return { encKey, verifier: toBase64(verifierHash) };
 }
@@ -128,10 +147,11 @@ export async function encryptPayload(
   encKey: CryptoKey,
   payload: SecretPayload,
 ): Promise<SecretEnvelope> {
+  const subtle = assertBrowserCrypto();
   const iv = new Uint8Array(IV_BYTES);
   crypto.getRandomValues(iv);
   const plaintext = new TextEncoder().encode(JSON.stringify(payload));
-  const ciphertext = await crypto.subtle.encrypt(
+  const ciphertext = await subtle.encrypt(
     { name: "AES-GCM", iv },
     encKey,
     plaintext,
@@ -144,18 +164,30 @@ export async function decryptPayload(
   ciphertextB64: string,
   ivB64: string,
 ): Promise<SecretPayload> {
+  const subtle = assertBrowserCrypto();
   let plaintext: ArrayBuffer;
   try {
-    plaintext = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: fromBase64(ivB64) },
+    const iv = fromBase64(ivB64);
+    if (iv.byteLength !== IV_BYTES) {
+      throw new SecretDecryptError();
+    }
+    const ciphertext = fromBase64(ciphertextB64);
+    plaintext = await subtle.decrypt(
+      { name: "AES-GCM", iv },
       encKey,
-      fromBase64(ciphertextB64),
+      ciphertext,
     );
   } catch {
     throw new SecretDecryptError();
   }
 
-  const parsed: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(plaintext));
+  } catch {
+    throw new SecretDecryptError();
+  }
+
   if (
     typeof parsed !== "object" ||
     parsed === null ||
