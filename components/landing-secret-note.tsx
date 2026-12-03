@@ -5,17 +5,17 @@ const SECRET_POINTS = [
   {
     icon: KeyRound,
     title: "Your password, your key",
-    desc: "The encryption key is derived from a password you choose. It never leaves your device — we never see it, and we can't reset it.",
+    desc: "Derived locally via PBKDF2 from a password you choose. It never leaves your browser — we never see it, and we can't reset it.",
   },
   {
     icon: ServerOff,
     title: "We store only ciphertext",
-    desc: "The note is encrypted with AES-GCM in your browser before it's saved. Our database — and our backups — hold nothing readable.",
+    desc: "Encrypted client-side with 256-bit AES-GCM and a fresh IV on every save. Our database and backups hold only unreadable ciphertext.",
   },
   {
     icon: Lock,
-    title: "One secret note, free",
-    desc: "Every account gets one secret-note credit. Mark any note as secret, and switch it back whenever you like.",
+    title: "One reusable secret slot",
+    desc: "Every account includes 1 secret-note slot to prevent storage abuse. Un-mark a note anytime to decrypt it locally and free up your slot.",
   },
 ] as const;
 
