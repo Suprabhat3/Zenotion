@@ -34,6 +34,7 @@ function NavLink({
     <Link
       href={href}
       onClick={onNavigate}
+      aria-current={isActive ? "page" : undefined}
       className={cn("site-nav-link", isActive && "site-nav-link-active", className)}
     >
       {label}
@@ -50,7 +51,7 @@ export function SiteNavDesktop({ className }: SiteNavDesktopProps) {
 
   return (
     <nav
-      className={cn("hidden items-center gap-1 md:flex", className)}
+      className={cn("hidden items-center gap-6 md:flex", className)}
       aria-label="Main navigation"
     >
       {NAV_ITEMS.map(({ href, label }) => (
