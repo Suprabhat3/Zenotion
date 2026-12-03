@@ -5,13 +5,13 @@ const PLATFORM_FREE_ITEMS = [
   "Unlimited notes, folders, and tags",
   "Markdown editor with live preview",
   "Autosave and version history",
-  "Public share links",
+  "Public share links & 1 reusable zero-knowledge secret note",
 ] as const;
 
 const AI_BYOK_ITEMS = [
   "Optional — use notes without AI anytime",
   "Bring your own API key from any supported provider",
-  "Keys stay encrypted in your browser, never on our servers",
+  "Keys stay encrypted in your browser via Web Crypto, never stored on our servers",
   "Pay only your provider — Zenotion adds no markup",
 ] as const;
 
@@ -43,7 +43,7 @@ export function LandingFreePromise({ className }: LandingFreePromiseProps) {
             id="free-promise-heading"
             className="mb-4 text-2xl font-semibold sm:text-3xl"
           >
-            A gift from one developer to another
+            A free workspace, built by developers for developers
           </h2>
           <p className="mx-auto max-w-2xl text-muted-foreground">
             Zenotion is free by nature — not a trial, not a freemium tier. The
@@ -112,7 +112,7 @@ export function LandingFreePromise({ className }: LandingFreePromiseProps) {
                 className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
                 aria-hidden
               />
-              <p className="text-xs text-muted-foreground pt-2">
+              <p className="text-xs text-muted-foreground">
                 Works with{" "}
                 {SUPPORTED_PROVIDERS.map((provider, index) => (
                   <span key={provider}>
