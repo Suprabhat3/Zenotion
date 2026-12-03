@@ -150,8 +150,8 @@ function HomePrimaryActions({ user }: { user: AuthUser | null }) {
     <>
       {user ? (
         <Button size="lg" className="w-full sm:w-auto" asChild>
-          <Link href="/dashboard">
-            Open dashboard
+          <Link href="/signup">
+            Start free
             <ArrowRight className="ml-1 h-4 w-4" />
           </Link>
         </Button>
@@ -214,7 +214,7 @@ export default function HomePage() {
         <section className="public-hero-glow mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-20">
           <div className="relative z-10 flex flex-col items-center text-center">
             <p className="public-fade-up order-1 mb-3 max-w-xs text-[11px] font-medium uppercase leading-snug tracking-[0.14em] text-muted-foreground sm:mb-5 sm:max-w-none sm:text-sm sm:tracking-widest">
-              Built for developers by a developer.
+              Built for developers, by developers.
             </p>
 
             <p className="public-fade-up public-fade-up-delay-2 order-2 mb-2 font-bold tracking-tight text-foreground sm:order-3 sm:mb-3">
@@ -425,7 +425,7 @@ export default function HomePage() {
               </a>
             ))}
           </div>
-          <nav className="flex items-center gap-4">
+          <nav aria-label="Footer navigation" className="flex items-center gap-4">
             <Link href="/about" className="link-underline-grow">
               About
             </Link>
@@ -445,6 +445,15 @@ export default function HomePage() {
               className="link-underline-grow text-primary"
             >
               Suprabhat
+            </a>
+            {" & "}
+            <a
+              href="https://github.com/stuticoder123"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-underline-grow text-primary"
+            >
+              Stuti
             </a>{" "}
             © {new Date().getFullYear()} Zenotion
           </p>
